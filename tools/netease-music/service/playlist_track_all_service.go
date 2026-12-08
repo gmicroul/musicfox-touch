@@ -1,8 +1,7 @@
 package service
 
 import (
-	"bytes"
-	"math"
+	"encoding/json"
 	"strconv"
 	"strings"
 	"sync"
@@ -16,72 +15,83 @@ type PlaylistTrackAllService struct {
 }
 
 func (service *PlaylistTrackAllService) AllTracks() (float64, []byte) {
-	playlistDetailService := &PlaylistDetailService{
-		Id: service.Id,
-		S:  service.S,
-	}
-	code, reBody := playlistDetailService.PlaylistDetail()
+	detail := PlaylistDetailService{Id: service.Id, S: service.S}
+	code, body := detail.PlaylistDetail()
 	if code != 200 {
-		return code, reBody
+		return code, body
 	}
+	return loadPlaylistTracks(body, func(ids string) (float64, []byte) {
+		details := SongDetailService{Ids: ids}
+		return details.SongDetail()
+	})
+}
 
-	var trackIds []int64
-	if _, err := jsonparser.ArrayEach(reBody, func(value []byte, dataType jsonparser.ValueType, offset int, err error) {
-		if id, err := jsonparser.GetInt(value, "id"); err == nil {
-			trackIds = append(trackIds, id)
+func loadPlaylistTracks(body []byte, fetch func(string) (float64, []byte)) (float64, []byte) {
+	var trackIDs []int64
+	_, err := jsonparser.ArrayEach(body, func(value []byte, dataType jsonparser.ValueType, offset int, err error) {
+		if trackID, err := jsonparser.GetInt(value, "id"); err == nil {
+			trackIDs = append(trackIDs, trackID)
 		}
-	}, "playlist", "trackIds"); err != nil {
-		return code, reBody
+	}, "playlist", "trackIds")
+	if err != nil || len(trackIDs) == 0 {
+		return 200, body
 	}
 
-	count := len(trackIds)
-	page := int(math.Ceil(float64(count) / 500))
-	var (
-		tracks = make([][]byte, page)
-		wg     sync.WaitGroup
-	)
-	for i := 0; i < page; i++ {
-		var b strings.Builder
-		for j := 0; j < 500; j++ {
-			index := i*500 + j
-			if index >= count {
-				break
+	type batchResult struct {
+		code  float64
+		songs []json.RawMessage
+	}
+	const batchSize = 500
+	batches := make([]batchResult, (len(trackIDs)+batchSize-1)/batchSize)
+	var workers sync.WaitGroup
+	for batch := range batches {
+		start := batch * batchSize
+		end := start + batchSize
+		if end > len(trackIDs) {
+			end = len(trackIDs)
+		}
+		ids := make([]string, end-start)
+		for index, trackID := range trackIDs[start:end] {
+			ids[index] = strconv.FormatInt(trackID, 10)
+		}
+		workers.Add(1)
+		go func(batch int, ids string) {
+			defer workers.Done()
+			code, response := fetch(ids)
+			batches[batch].code = code
+			if code != 200 {
+				return
 			}
-			b.WriteString(strconv.FormatInt(trackIds[index], 10))
-			if j != 499 {
-				b.WriteString(`,`)
+			songs, dataType, _, err := jsonparser.Get(response, "songs")
+			if err != nil || dataType != jsonparser.Array || json.Unmarshal(songs, &batches[batch].songs) != nil || len(batches[batch].songs) == 0 {
+				batches[batch].code = 502
 			}
-		}
-
-		wg.Add(1)
-		go func(wg *sync.WaitGroup, page int, ids string) {
-			s := SongDetailService{Ids: ids}
-			_, resp := s.SongDetail()
-			var bf [][]byte
-			_, _ = jsonparser.ArrayEach(resp, func(value []byte, dataType jsonparser.ValueType, offset int, err error) {
-				bf = append(bf, value)
-			}, "songs")
-			tracks[page] = bytes.Join(bf, []byte(","))
-			wg.Done()
-		}(&wg, i, b.String())
+		}(batch, strings.Join(ids, ","))
 	}
-	wg.Wait()
+	workers.Wait()
 
-	bf := bytes.NewBufferString("[")
-	for i, track := range tracks {
-		if track == nil {
-			continue
+	var songs []json.RawMessage
+	for _, batch := range batches {
+		if batch.code != 200 {
+			var preview []json.RawMessage
+			tracks, _, _, err := jsonparser.Get(body, "playlist", "tracks")
+			if err == nil && json.Unmarshal(tracks, &preview) == nil && len(preview) > 0 {
+				return 200, body
+			}
+			if batch.code == 0 {
+				return 502, body
+			}
+			return batch.code, body
 		}
-		bf.Write(track)
-		if i != page-1 {
-			bf.WriteString(",")
-		}
+		songs = append(songs, batch.songs...)
 	}
-	bf.WriteString("]")
-
-	if r, err := jsonparser.Set(reBody, bf.Bytes(), "playlist", "tracks"); err == nil {
-		reBody = r
+	tracks, err := json.Marshal(songs)
+	if err != nil {
+		return 502, body
 	}
-
-	return code, reBody
+	result, err := jsonparser.Set(body, tracks, "playlist", "tracks")
+	if err != nil {
+		return 502, body
+	}
+	return 200, result
 }

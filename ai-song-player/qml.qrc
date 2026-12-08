@@ -1,0 +1,9 @@
+<RCC>
+    <qresource prefix="/">
+        <file>qml/ai-song-player.qml</file>
+        <file>qml/FrostedBackground.qml</file>
+        <file>qml/KtvLyrics.qml</file>
+        <file>qml/trigram-recolored2.png</file>
+        <file>qml/taiji-disc.png</file>
+    </qresource>
+</RCC>

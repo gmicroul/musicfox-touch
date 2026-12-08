@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 source_directory=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-device="${1:-root@192.168.2.160}"
-package="${2:-$source_directory/dist/musicfox-touch-luneos_0.5.0-1_aarch64.ipk}"
+device="${1:-root@192.168.2.161}"
+package="${2:-$source_directory/dist/musicfox-touch-luneos_0.5.0-3_aarch64.ipk}"
 if [[ $# -gt 2 || ! -f "$package" ]]; then
     printf 'Usage: %s [root@device] [package.ipk]\nBuild the package first with luneos/build.sh\n' "$0" >&2
     exit 2

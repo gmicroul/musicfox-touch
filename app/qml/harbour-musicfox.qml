@@ -561,17 +561,20 @@ ApplicationWindow {
     // ===================== SEARCH PAGE =====================
     Rectangle {
         id: searchPage
+        objectName: "searchPage"
         anchors.fill: parent
         color: "transparent"
         visible: false
         property string keyword: ""
+        property int hiddenCount: 0
 
         function handleSearchResult(result) {
             searchModel.clear()
+            hiddenCount = 0
             var songs = result.songs
             if (songs) {
                 for (var i = 0; i < songs.length; i++) {
-                    if (!app.isSongPlayable(songs[i])) continue
+                    if (!app.isSongPlayable(songs[i])) { hiddenCount++; continue }
                     searchModel.append({
                         type: "song", itemId: songs[i].id, name: songs[i].name,
                         artists: songs[i].artists, album: songs[i].album,
@@ -592,7 +595,7 @@ ApplicationWindow {
             }
         }
 
-        ListModel { id: searchModel }
+        ListModel { id: searchModel; objectName: "searchModel" }
 
         Item {
             anchors.fill: parent
@@ -660,9 +663,23 @@ ApplicationWindow {
                 }
             }
 
+            Text {
+                id: searchHiddenInfo
+                anchors.top: searchInputBox.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.topMargin: 4 * app.s
+                text: searchPage.hiddenCount > 0
+                      ? "已隐藏 " + searchPage.hiddenCount + " 首需 VIP / 版权限制的歌曲"
+                      : ""
+                color: "#ffb74d"
+                font.pixelSize: 13 * app.s
+                visible: text.length > 0
+            }
+
             ListView {
                 id: searchList
-                anchors.top: searchInputBox.bottom
+                anchors.top: searchHiddenInfo.visible ? searchHiddenInfo.bottom : searchInputBox.bottom
                 anchors.topMargin: 8 * app.s
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -758,7 +775,7 @@ ApplicationWindow {
             console.log("toplistPage model count=" + toplistModel.count)
         }
 
-        ListModel { id: toplistModel }
+        ListModel { id: toplistModel; objectName: "toplistModel" }
 
         Item {
             anchors.fill: parent
@@ -867,7 +884,7 @@ ApplicationWindow {
             console.log("topPlaylists model count=" + topPlModel.count)
         }
 
-        ListModel { id: topPlModel }
+        ListModel { id: topPlModel; objectName: "topPlModel" }
 
         Item {
             anchors.fill: parent
@@ -984,7 +1001,7 @@ ApplicationWindow {
             console.log("playlistDetail model count=" + plDetailModel.count)
         }
 
-        ListModel { id: plDetailModel }
+        ListModel { id: plDetailModel; objectName: "plDetailModel" }
 
         Item {
             anchors.fill: parent

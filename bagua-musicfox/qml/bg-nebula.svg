@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 887 1774" width="887" height="1774">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="40%" r="70%">
+      <stop offset="0%" stop-color="#0a1a2e"/>
+      <stop offset="50%" stop-color="#061018"/>
+      <stop offset="100%" stop-color="#020810"/>
+    </radialGradient>
+    <filter id="nebulaBlur">
+      <feGaussianBlur stdDeviation="40"/>
+    </filter>
+  </defs>
+  <rect width="887" height="1774" fill="url(#bgGrad)"/>
+  <!-- nebula clouds -->
+  <ellipse cx="200" cy="400" rx="300" ry="200" fill="#0a3a5a" opacity="0.3" filter="url(#nebulaBlur)"/>
+  <ellipse cx="700" cy="600" rx="250" ry="180" fill="#0a2a4a" opacity="0.25" filter="url(#nebulaBlur)"/>
+  <ellipse cx="400" cy="1000" rx="350" ry="250" fill="#0a1a3a" opacity="0.2" filter="url(#nebulaBlur)"/>
+  <ellipse cx="150" cy="1400" rx="280" ry="200" fill="#0a2a5a" opacity="0.15" filter="url(#nebulaBlur)"/>
+  <!-- stars -->
+  <g fill="#ffffff" opacity="0.6">
+    <circle cx="100" cy="100" r="1.2"/>
+    <circle cx="300" cy="250" r="0.8"/>
+    <circle cx="600" cy="150" r="1.0"/>
+    <circle cx="800" cy="300" r="0.9"/>
+    <circle cx="50" cy="500" r="1.1"/>
+    <circle cx="750" cy="700" r="0.7"/>
+    <circle cx="200" cy="900" r="1.0"/>
+    <circle cx="650" cy="1100" r="0.8"/>
+    <circle cx="400" cy="1300" r="1.2"/>
+    <circle cx="100" cy="1600" r="0.9"/>
+    <circle cx="700" cy="1700" r="1.0"/>
+  </g>
+</svg>

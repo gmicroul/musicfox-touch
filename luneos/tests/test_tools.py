@@ -1,6 +1,7 @@
 import hashlib
 import importlib.util
 import io
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -47,10 +48,26 @@ class SourceTests(unittest.TestCase):
             self.assertNotIn("CoverAction", qml)
             self.assertIn("Item {", qml)
             self.assertIn("api.getSongUrl", qml)
+            for model in ["toplistModel", "topPlModel", "plDetailModel"]:
+                self.assertIn('objectName: "' + model + '"', qml)
             self.assertIn("NoLessSafeRedirectPolicy", (output / "covercache.cpp").read_text())
             self.assertIn("MUSICFOX_PULSE_MONITOR", (output / "pulselevels.cpp").read_text())
             self.assertNotIn("/usr/local/bin", (output / "neteaseapi.cpp").read_text())
             self.assertEqual((output / "qml/VinylDisc.qml").read_bytes(), (source / "qml/VinylDisc.qml").read_bytes())
+        after = {name: hashlib.sha256((source / name).read_bytes()).digest() for name in names}
+        self.assertEqual(before, after)
+
+    def test_backend_overlay_preserves_sailfish(self):
+        source = ROOT.parent
+        names = ["daemon/main.go", "daemon/go.mod", "tools/netease-music/service/playlist_track_all_service.go"]
+        before = {name: hashlib.sha256((source / name).read_bytes()).digest() for name in names}
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "daemon/overlay.json"
+            subprocess.run([sys.executable, str(ROOT / "backend/overlay.py"), str(output)], check=True)
+            replacements = json.loads(output.read_text())["Replace"]
+            for filename in ["playlist_track_all_service.go", "playlist_track_all_service_test.go"]:
+                original = source / "tools/netease-music/service" / filename
+                self.assertEqual(replacements[str(original)], str(ROOT / "backend" / filename))
         after = {name: hashlib.sha256((source / name).read_bytes()).digest() for name in names}
         self.assertEqual(before, after)
 
@@ -108,6 +125,7 @@ class PackageTests(unittest.TestCase):
             with tarfile.open(fileobj=io.BytesIO(control_bytes), mode="r:gz") as control:
                 metadata = control.extractfile("./control").read().decode("utf-8")
                 self.assertIn("Package: org.musicfox.touch", metadata)
+                self.assertIn("Version: 0.5.0-3", metadata)
                 self.assertIn("Installed-Size:", metadata)
                 self.assertNotIn("\nDepends:", metadata)
                 self.assertIn("Requires system Qt6 >= 6.4", metadata)

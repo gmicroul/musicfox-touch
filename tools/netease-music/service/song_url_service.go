@@ -16,8 +16,10 @@ func (service *SongUrlService) SongUrl() (float64, []byte) {
 
 	cookiesOS := &http.Cookie{Name: "os", Value: "pc"}
 
+	// The linuxapi forwarder (/api/linux/forward) started returning 502,
+	// which made every song URL empty. The plain API endpoint still serves
+	// the same response shape, so request it directly.
 	options := &util.Options{
-		Crypto:  "linuxapi",
 		Cookies: []*http.Cookie{cookiesOS},
 		SkipUNM: service.SkipUNM,
 	}

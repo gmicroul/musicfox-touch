@@ -2,11 +2,15 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"fmt"
+	"net"
+	"net/http"
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/buger/jsonparser"
 	sdk "github.com/go-musicfox/netease-music/service"
@@ -250,6 +254,22 @@ func handleSongURL(params json.RawMessage, id int64) {
 	}
 	_, body := s.SongUrl()
 
+	// The plain player/url endpoint no longer accepts the linuxapi forwarder.
+	// Fall back to the current weapi v1 endpoint, which still returns the
+	// same data[0] structure for free and preview songs.
+	if url, _ := jsonparser.GetString(body, "data", "[0]", "url"); url == "" {
+		v1 := sdk.SongUrlV1Service{
+			ID:         strconv.FormatInt(pp.ID, 10),
+			Level:      sdk.Exhigh,
+			EncodeType: "mp3",
+		}
+		if code, v1body, err := v1.SongUrl(); err == nil && code == 200 {
+			if v1url, _ := jsonparser.GetString(v1body, "data", "[0]", "url"); v1url != "" {
+				body = v1body
+			}
+		}
+	}
+
 	url, _ := jsonparser.GetString(body, "data", "[0]", "url")
 	br, _ := jsonparser.GetInt(body, "data", "[0]", "br")
 	tp, _ := jsonparser.GetString(body, "data", "[0]", "type")
@@ -404,6 +424,15 @@ func handleLyric(params json.RawMessage, id int64) {
 // ========== Main ==========
 
 func main() {
+	// Some hosts resolve to IPv6-only addresses that this device cannot
+	// route. Keep the SDK's default transport but dial IPv4 explicitly.
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	dialer := &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}
+	transport.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		return dialer.DialContext(ctx, "tcp4", addr)
+	}
+	http.DefaultTransport = transport
+
 	scanner := bufio.NewScanner(os.Stdin)
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())

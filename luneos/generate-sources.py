@@ -37,6 +37,13 @@ def main():
     source = replace_section(source, "    // Cover shown on the system desktop card", "    NeteaseApi { id: api }")
     source = replace_section(source, "    // MPRIS interface: lets the system", "    property var pageHistory: []")
     source = source.replace("for Sailfish OS", "for LuneOS")
+    for model in ["toplistModel", "topPlModel", "plDetailModel"]:
+        plain = "ListModel { id: " + model + " }"
+        named = 'ListModel { id: ' + model + '; objectName: "' + model + '" }'
+        if plain in source:
+            source = source.replace(plain, named, 1)
+        elif named not in source:
+            raise ValueError("Shared QML model not found: " + model)
     (qml_directory / "main.qml").write_text(source, encoding="utf-8")
     for name in [
         "FrostedBackground.qml", "GlassPanel.qml", "VinylDisc.qml", "BaguaDial.qml",
@@ -58,12 +65,18 @@ def main():
     )
     (arguments.output / "covercache.cpp").write_text(cover, encoding="utf-8")
     api = (arguments.source / "src/neteaseapi.cpp").read_text(encoding="utf-8")
-    api = replace_section(
+    api = replace_once(
         api,
-        '    QString daemonPath = "/usr/local/bin/musicfox-daemon";',
-        "    connect(m_process, SIGNAL(readyReadStandardOutput())",
-        '    const QString bundledDaemon = QCoreApplication::applicationDirPath() + "/../libexec/musicfox-daemon";\n'
-        '    QString daemonPath = qEnvironmentVariable("MUSICFOX_DAEMON", bundledDaemon);\n\n',
+        '    // Prefer the daemon shipped with this package. An old development build\n'
+        '    // may still exist in /usr/local/bin and must not shadow it.\n',
+        '    // Use only the daemon bundled with the application.\n',
+    )
+    api = replace_once(
+        api,
+        '    if (!QFile::exists(daemonPath)) {\n'
+        '        daemonPath = "/usr/local/bin/musicfox-daemon";\n'
+        '    }\n',
+        "",
     )
     (arguments.output / "neteaseapi.cpp").write_text(api, encoding="utf-8")
 

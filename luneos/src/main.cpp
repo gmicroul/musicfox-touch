@@ -14,18 +14,22 @@
 int main(int argc, char *argv[])
 {
     bool smokeTest = false;
+    bool playlistsTest = false;
+    int playlistTestStage = 0;
     QString audioTest;
     QString searchTest;
     for (int index = 1; index < argc; ++index) {
         const QString argument = QString::fromLocal8Bit(argv[index]);
         if (argument == "--smoke-test")
             smokeTest = true;
+        if (argument == "--test-playlists")
+            playlistsTest = true;
         if (argument == "--test-audio" && index + 1 < argc)
             audioTest = QString::fromLocal8Bit(argv[++index]);
         if (argument == "--test-search" && index + 1 < argc)
             searchTest = QString::fromLocal8Bit(argv[++index]);
     }
-    if (smokeTest || !audioTest.isEmpty() || !searchTest.isEmpty()) {
+    if (smokeTest || playlistsTest || !audioTest.isEmpty() || !searchTest.isEmpty()) {
         qputenv("QT_QPA_PLATFORM", "offscreen");
         qputenv("QT_QUICK_BACKEND", "software");
     }
@@ -92,6 +96,63 @@ int main(int argc, char *argv[])
         });
         QTimer::singleShot(20000, &application, [&application] { application.exit(1); });
         QTimer::singleShot(0, api, [api, searchTest] { api->search(searchTest, 1, 3); });
+    } else if (playlistsTest) {
+        auto *api = view.rootObject()->findChild<NeteaseApi *>();
+        if (!api || !api->ready())
+            return 1;
+        auto openPlaylist = [&application, &view, api](const QJsonArray &result, const QString &page, const char *modelName) {
+            QTimer::singleShot(0, &application, [&application, &view, api, result, page, modelName] {
+                auto *model = view.rootObject()->findChild<QObject *>(modelName);
+                const int count = model ? model->property("count").toInt() : 0;
+                qInfo() << "MUSICFOX_PLAYLIST_DIRECTORY" << page << "entries" << result.size() << "model" << count;
+                if (result.isEmpty() || count == 0) {
+                    application.exit(1);
+                    return;
+                }
+                const qint64 id = result.first().toObject().value("id").toVariant().toLongLong();
+                if (id <= 0) {
+                    application.exit(1);
+                    return;
+                }
+                QMetaObject::invokeMethod(view.rootObject(), "showPage", Q_ARG(QVariant, QVariant("playlistDetail")));
+                api->getPlaylistDetail(id, true);
+            });
+        };
+        QObject::connect(api, &NeteaseApi::toplistResult, &application, [openPlaylist](const QJsonArray &result) {
+            openPlaylist(result, "toplist", "toplistModel");
+        });
+        QObject::connect(api, &NeteaseApi::topPlaylistsResult, &application, [openPlaylist](const QJsonArray &result) {
+            openPlaylist(result, "topPlaylists", "topPlModel");
+        });
+        QObject::connect(api, &NeteaseApi::playlistDetailResult, &application,
+            [&application, &view, api, &playlistTestStage](const QJsonObject &result) {
+                QTimer::singleShot(200, &application, [&application, &view, api, &playlistTestStage, result] {
+                    auto *model = view.rootObject()->findChild<QObject *>("plDetailModel");
+                    const int count = model ? model->property("count").toInt() : 0;
+                    const int songs = result.value("songs").toArray().size();
+                    qInfo() << "MUSICFOX_PLAYLIST_DETAIL songs" << songs << "model" << count;
+                    if (songs == 0 || count == 0) {
+                        application.exit(1);
+                    } else if (playlistTestStage == 0) {
+                        playlistTestStage = 1;
+                        QMetaObject::invokeMethod(view.rootObject(), "showPage", Q_ARG(QVariant, QVariant("topPlaylists")));
+                        api->getTopPlaylists(QString(), 3);
+                    } else {
+                        qInfo() << "MUSICFOX_PLAYLISTS_OK";
+                        application.exit(0);
+                    }
+                });
+            });
+        QObject::connect(api, &NeteaseApi::apiError, &application, [&application](const QString &message) {
+            qWarning() << message;
+            application.exit(1);
+        });
+        QTimer::singleShot(90000, &application, [&application] {
+            qWarning() << "MusicFox playlist test timed out";
+            application.exit(1);
+        });
+        QMetaObject::invokeMethod(view.rootObject(), "showPage", Q_ARG(QVariant, QVariant("toplist")));
+        QTimer::singleShot(0, api, [api] { api->getToplist(); });
     } else if (smokeTest) {
         QTimer::singleShot(1500, &application, [&application, &view] {
             auto *api = view.rootObject()->findChild<NeteaseApi *>();

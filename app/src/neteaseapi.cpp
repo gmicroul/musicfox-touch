@@ -28,9 +28,14 @@ void NeteaseApi::startDaemon()
 {
     m_process = new QProcess(this);
 
-    QString daemonPath = "/usr/local/bin/musicfox-daemon";
-    if (!QFile::exists(daemonPath)) {
+    // Prefer the daemon shipped with this package. An old development build
+    // may still exist in /usr/local/bin and must not shadow it.
+    QString daemonPath = QString::fromLocal8Bit(qgetenv("MUSICFOX_DAEMON"));
+    if (daemonPath.isEmpty() || !QFile::exists(daemonPath)) {
         daemonPath = QCoreApplication::applicationDirPath() + "/../libexec/musicfox-daemon";
+    }
+    if (!QFile::exists(daemonPath)) {
+        daemonPath = "/usr/local/bin/musicfox-daemon";
     }
     if (!QFile::exists(daemonPath)) {
         daemonPath = QDir::homePath() + "/go/bin/musicfox-daemon";

@@ -13,20 +13,26 @@
   生成的 API 优先启动应用内的后端，封面请求改用 Qt6 的安全重定向策略。
 - 频谱逻辑从共享源码生成，仅把监视源选择适配到 LuneOS 的 `pcm_output.monitor`。
 - `packaging/`：原生应用清单与 Wayland/PulseAudio 启动脚本。
+- `backend/`：仅在 LuneOS 编译时生效的 Go 源码 overlay，修复歌单分批歌曲详情请求的末尾逗号，
+  校验批次响应，失败时保留详情接口已经返回的歌曲；不改共享 Go 源码或 Sailfish 后端二进制。
 - `install.py`：通过 AppInstallService 安装，等待真正的完成事件并检查目标系统依赖。
 - `tests/`：源码隔离、IPK 元数据、安装通知、架构配置、播放器、队列/歌词和静音 WAV 播放测试。
 
 ## 本机编译
 
-需要原生 aarch64 Linux、C++17 编译器、CMake 3.21+、Python 3.11+、GNU tar 和 ar。
-后端使用 aarch64 `daemon/musicfox-daemon`；编译后的二进制不纳入 Git。
-从新克隆的仓库构建时，需要 Go 1.23+，先编译后端：
+需要原生 aarch64 Linux、C++17 编译器、CMake 3.21+、Python 3.11+、Go 1.23+、GNU tar 和 ar。
+`build.sh` 自动通过 overlay 编译 LuneOS 后端到 `luneos/build/daemon/musicfox-daemon`，
+并先运行无需网络请求的分批、顺序与失败回退回归测试。也可单独编译后端：
 
 ```bash
-(cd daemon && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -ldflags '-s -w' -o musicfox-daemon .)
+./luneos/build-daemon.sh
 ```
 
-如需使用其他已编译后端，设置 `MUSICFOX_DAEMON`。
+可通过 `MUSICFOX_GO` 指定 Go 可执行文件；默认也会查找隔离的 `luneos/.sdk/go-toolchain/go/bin/go`。
+Go 缓存默认保存在 `luneos/.sdk/`，编译产物不纳入 Git。
+如需使用其他已编译后端，设置 `MUSICFOX_DAEMON`；该后端也应包含此歌单修复。
+Go 1.23 的外部模块 overlay 与自动 vet 不兼容，后端测试入口关闭该覆盖包的自动 vet，
+但仍执行全部新增歌单回归用例。
 
 首次构建可下载并解包 Debian bookworm 的原生 Qt6 开发依赖：
 
@@ -59,7 +65,7 @@ MUSICFOX_QT6_PREFIX=/path/to/qt6 ./luneos/build.sh
 构建同时生成 IPK：
 
 ```text
-luneos/dist/musicfox-touch-luneos_0.5.0-1_aarch64.ipk
+luneos/dist/musicfox-touch-luneos_0.5.0-3_aarch64.ipk
 luneos/dist/root/usr/palm/applications/org.musicfox.touch/
 ```
 
@@ -73,7 +79,7 @@ luneos/dist/root/usr/palm/applications/org.musicfox.touch/
 ```
 
 ```bash
-./luneos/deploy.sh root@192.168.2.160
+./luneos/deploy.sh root@192.168.2.161
 ```
 
 部署脚本上传到临时目录，通过 `com.webos.appInstallService/install` 安装/重新安装这一个包，
@@ -110,11 +116,14 @@ SSH 使用免交互认证并拒绝已知主机密钥变化。
 APP=/media/cryptofs/apps/usr/palm/applications/org.musicfox.touch/bin/musicfox-touch
 PULSE_SERVER=unix:/run/pulse/native "$APP" --smoke-test
 PULSE_SERVER=unix:/run/pulse/native "$APP" --test-search 海阔天空
+PULSE_SERVER=unix:/run/pulse/native "$APP" --test-playlists
 PULSE_SERVER=unix:/run/pulse/native "$APP" --test-audio file:///tmp/test.wav
 cat /tmp/musicfox-luneos.log
 ```
 
 诊断参数使用离屏软件渲染，`--test-audio` 静音播放并检查进度，有超时保护。
+`--test-playlists` 依次加载 Top Charts 与 Hot Playlists，各打开第一个歌单，
+同时检查 API 返回的歌曲数量和 QML 过滤后的实际列表数量，全部通过输出 `MUSICFOX_PLAYLISTS_OK`。
 正常从系统图标启动时使用设备的 Wayland/GPU 渲染。
 测试脚本为 CTest 设置 Qt6 SDK 的库、plugins 和 qml 路径。
 
@@ -122,12 +131,21 @@ cat /tmp/musicfox-luneos.log
 ./luneos/test.sh
 ```
 
-2026-11-15 在 `root@192.168.2.160` 的 LuneOS 1.0、Qt 6.12.0 上验证：
+2026-11-15 在 `root@192.168.2.161` 的 LuneOS 1.0、Qt 6.12.0 上验证：
 
 - 本机 14 项 Python 测试、2 项 CTest 通过；真机 C++ 测试 6 项通过。
 - 完整 QML 启动与 API 搜索“海阔天空”通过，返回 3 首歌曲。
 - 取到真实歌曲的 MP3 URL，经目标机 GStreamer 1.28.2 静音播放，检测到 0.366 秒进度。
 - SAM 安装注册和系统启动请求成功；真机 1080×2160 截图确认 MusicFox 主界面正常显示。
+
+2026-11-16 的 `0.5.0-2` 歌单修复与 2026-11-27 的 `0.5.0-3` API 修复验证：
+
+- 原因是“获取全部歌曲”的最后一个不足 500 首的批次带有末尾逗号，歌曲详情返回空后又覆盖了已有歌曲。
+- 修复只通过 LuneOS Go overlay 生效，原 `daemon/`、共享 SDK、Sailfish 源码与现有后端二进制保持不变。
+- Go 回归覆盖 8 种批次长度、14 种失败/回退组合及空歌单；本机 15 项 Python 与 2 项 CTest 通过，真机 C++ 测试 6 项通过。
+- 正式安装版加载 65 个排行榜和诊断请求的 3 个热门歌单；分别打开首个歌单返回 100/96 首，
+  按原 VIP 过滤逻辑实际进入 QML 列表 66/12 首，输出 `MUSICFOX_PLAYLISTS_OK`；歌曲搜索仍返回 3 首。
+- 新 IPK 已通过 AppInstallService 安装，设备后端校验值与构建产物一致，SAM 确认正常 Wayland 卡片与后端持续运行。
 
 `PULSE_SINK` 默认是 LuneOS 的 `pmedia`，`MUSICFOX_PULSE_MONITOR` 默认是 `pcm_output.monitor`。
 其他设备或蓝牙路由不同的情况下，可在启动环境中覆盖这两个值；不改全局音频默认值。

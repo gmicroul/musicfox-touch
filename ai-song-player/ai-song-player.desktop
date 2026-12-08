@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=AI八圭卜
+Icon=ai-song-player
+Exec=/usr/bin/ai-song-player
+Comment=AI八圭卜 single-song player
+X-Nemo-Application-Type=silica-qt5
+X-Desktop-File-Install-Version=0.26
+
+[X-Sailjail]
+Sandboxing=Disabled

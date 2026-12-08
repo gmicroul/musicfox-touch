@@ -11,9 +11,9 @@ type PlaylistDetailService struct {
 
 func (service *PlaylistDetailService) PlaylistDetail() (float64, []byte) {
 
-	options := &util.Options{
-		Crypto: "linuxapi",
-	}
+	// The linuxapi forwarder returns 502 for this endpoint too; the
+	// weapi-encrypted v3 detail endpoint still returns the playlist JSON.
+	options := &util.Options{Crypto: "weapi"}
 	data := make(map[string]string)
 	if service.S == "" {
 		service.S = "8"

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <radialGradient id="yinGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e8f4ff"/>
+      <stop offset="70%" stop-color="#a8d4f0"/>
+      <stop offset="100%" stop-color="#4a90c8"/>
+    </radialGradient>
+    <radialGradient id="yangGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0a1628"/>
+      <stop offset="70%" stop-color="#061018"/>
+      <stop offset="100%" stop-color="#020810"/>
+    </radialGradient>
+    <filter id="blur">
+      <feGaussianBlur stdDeviation="1.5"/>
+    </filter>
+  </defs>
+  <!-- outer glow ring -->
+  <circle cx="100" cy="100" r="98" fill="none" stroke="#00bfff" stroke-width="0.5" opacity="0.6"/>
+  <circle cx="100" cy="100" r="96" fill="none" stroke="#00bfff" stroke-width="1" opacity="0.4"/>
+  <!-- yin (light) -->
+  <path d="M100,10 A90,90 0 0,1 100,190 A45,45 0 0,1 100,100 A45,45 0 0,0 100,10 Z" fill="url(#yinGlow)"/>
+  <!-- yang (dark) -->
+  <path d="M100,10 A90,90 0 0,0 100,190 A45,45 0 0,0 100,100 A45,45 0 0,1 100,10 Z" fill="url(#yangGlow)"/>
+  <!-- yin dot -->
+  <circle cx="100" cy="55" r="14" fill="#0a1628"/>
+  <!-- yang dot -->
+  <circle cx="100" cy="145" r="14" fill="#a8d4f0"/>
+  <!-- center highlight -->
+  <ellipse cx="85" cy="70" rx="25" ry="18" fill="#ffffff" opacity="0.15" filter="url(#blur)"/>
+</svg>

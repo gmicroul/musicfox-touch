@@ -10,9 +10,7 @@ type BannerService struct {
 
 func (service *BannerService) Banner() (float64, []byte) {
 
-	options := &util.Options{
-		Crypto: "linuxapi",
-	}
+	options := &util.Options{}
 
 	TYPE := make(map[string]string, 6)
 	TYPE["0"] = "pc"

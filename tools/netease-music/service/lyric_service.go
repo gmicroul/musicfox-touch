@@ -14,8 +14,9 @@ func (service *LyricService) Lyric() (float64, []byte) {
 
 	cookiesOS := &http.Cookie{Name: "os", Value: "pc"}
 
+	// linuxapi forwarding now returns 502; the plain endpoint keeps the
+	// same {"lrc":{"lyric":...}} shape.
 	options := &util.Options{
-		Crypto:  "linuxapi",
 		Cookies: []*http.Cookie{cookiesOS},
 	}
 	data := make(map[string]string)

@@ -24,14 +24,14 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     architecture = platform.machine()
     installed_size = sum((item.stat().st_size + 1023) // 1024 for item in root.rglob("*") if item.is_file())
-    archive = output / ("musicfox-touch-luneos_0.5.0-1_" + architecture + ".ipk")
+    archive = output / ("musicfox-touch-luneos_0.5.0-3_" + architecture + ".ipk")
     with tempfile.TemporaryDirectory(prefix="musicfox-ipk-") as temporary:
         directory = Path(temporary)
         control = directory / "control"
         control.mkdir()
         (control / "control").write_text(
             "Package: org.musicfox.touch\n"
-            "Version: 0.5.0-1\n"
+            "Version: 0.5.0-3\n"
             "Architecture: " + architecture + "\n"
             "Installed-Size: " + str(installed_size) + "\n"
             "Maintainer: MusicFox\n"

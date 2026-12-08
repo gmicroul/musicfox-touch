@@ -1,0 +1,17 @@
+<RCC>
+    <qresource prefix="/">
+        <file>qml/harbour-musicfox.qml</file>
+        <file>qml/FrostedBackground.qml</file>
+        <file>qml/GlassPanel.qml</file>
+        <file>qml/VinylDisc.qml</file>
+        <file>qml/SpectrumBars.qml</file>
+        <file>qml/KtvLyrics.qml</file>
+        <file>qml/BaguaDial.qml</file>
+        <file>qml/BaguaStage.qml</file>
+        <file>qml/taiji.svg</file>
+        <file>qml/bg-nebula.svg</file>
+        <file>qml/kitty-dark.png</file>
+        <file>qml/trigram-recolored2.png</file>
+        <file>qml/taiji-disc.png</file>
+    </qresource>
+</RCC>
