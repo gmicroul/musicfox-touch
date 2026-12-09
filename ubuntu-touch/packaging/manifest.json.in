@@ -1,0 +1,15 @@
+{
+    "name": "musicfox.gmicroul",
+    "description": "Touch-friendly NetEase Cloud Music player",
+    "architecture": "$ENV{ARCH}",
+    "title": "MusicFox",
+    "hooks": {
+        "musicfox": {
+            "apparmor": "musicfox-touch.apparmor",
+            "desktop": "musicfox-touch.desktop"
+        }
+    },
+    "version": "0.5.2",
+    "maintainer": "MusicFox <gmicroul@users.noreply.github.com>",
+    "framework": "$ENV{CLICK_FRAMEWORK}"
+}

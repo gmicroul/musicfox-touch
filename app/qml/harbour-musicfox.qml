@@ -10,6 +10,7 @@ ApplicationWindow {
 
     property real s: height > 0 ? height / 960.0 : 1.0
     property int mprisDbg: 1
+    property bool externalAudioTest: false
 
     // Cover shown on the system desktop card (task switcher / home).
     // Standard Sailfish Silica: the OS renders this as the app's card on
@@ -231,6 +232,18 @@ ApplicationWindow {
     property string currentPage: "main"
     property var unavailableSongIds: []
     property int pendingSongId: 0
+    property string playbackNotice: ""
+
+    Timer {
+        id: playbackNoticeTimer
+        interval: 3500
+        onTriggered: playbackNotice = ""
+    }
+
+    function showPlaybackNotice(message) {
+        playbackNotice = message
+        playbackNoticeTimer.restart()
+    }
 
     function isSongPlayable(song) {
         if (!song) return false
@@ -307,11 +320,14 @@ ApplicationWindow {
             if (currentPage === "playlistDetail") playlistDetailPage.handlePlaylistDetailResult(result)
         }
         onSongUrlResult: {
+            if (externalAudioTest) return
             if (result.url && result.url.toString().length > 0) {
                 mpv.loadFile(result.url)
                 mpv.play()
             } else if (pendingSongId === queue.currentSong.id) {
-                console.log("Skipping unplayable song: " + queue.currentSong.name)
+                var current = queue.currentSong
+                console.log("Skipping unplayable song: " + current.name)
+                showPlaybackNotice("无法播放：" + current.name + "（VIP / 版权限制）")
                 skipUnavailableSong()
             }
         }
@@ -329,6 +345,7 @@ ApplicationWindow {
         onMpvError: {
             if (queue.count > 0) {
                 console.log("Playback failed, skipping: " + message)
+                showPlaybackNotice("播放失败：" + message)
                 skipUnavailableSong()
             }
         }
@@ -2239,6 +2256,32 @@ For private study, development, and entertainment only. Use within the bounds of
                     lineHeight: 1.3
                 }
             }
+        }
+    }
+
+    Rectangle {
+        id: playbackNoticeBar
+        z: 200
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 24 * app.s
+        width: Math.min(parent.width - 32 * app.s, 420 * app.s)
+        height: Math.max(40 * app.s, noticeText.implicitHeight + 16 * app.s)
+        radius: 10
+        color: "#dd14202a"
+        border.color: "#66ffb74d"
+        visible: playbackNotice.length > 0
+
+        Text {
+            id: noticeText
+            anchors.fill: parent
+            anchors.margins: 10 * app.s
+            text: playbackNotice
+            color: "#ffd28a"
+            font.pixelSize: 14 * app.s
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
         }
     }
 }

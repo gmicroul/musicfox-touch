@@ -1,5 +1,7 @@
 #include "mpvcontroller.h"
+#include <QAudio>
 #include <QDebug>
+#include <QTimer>
 
 MpvController::MpvController(QObject *parent)
     : QObject(parent)
@@ -9,16 +11,23 @@ MpvController::MpvController(QObject *parent)
     , m_volume(80)
     , m_pause(false)
     , m_state("idle")
+    , m_shouldPlay(false)
+    , m_playRetriesLeft(0)
+    , m_playRetryTimer(new QTimer(this))
 {
     m_player->setVolume(m_volume);
     m_player->setNotifyInterval(150);
+    m_player->setAudioRole(QAudio::MusicRole);
+
+    m_playRetryTimer->setInterval(750);
+    connect(m_playRetryTimer, &QTimer::timeout, this, &MpvController::retryPlay);
 
     connect(m_player, &QMediaPlayer::mediaStatusChanged, this, &MpvController::onMediaStatusChanged);
     connect(m_player, &QMediaPlayer::stateChanged, this, &MpvController::onStateChanged);
     connect(m_player, &QMediaPlayer::positionChanged, this, &MpvController::onPositionChanged);
     connect(m_player, &QMediaPlayer::durationChanged, this, &MpvController::onDurationChanged);
-    connect(m_player, SIGNAL(error(QMediaPlayer::Error,QString)),
-            this, SLOT(onError(QMediaPlayer::Error,QString)));
+    connect(m_player, SIGNAL(error(QMediaPlayer::Error)),
+            this, SLOT(onError(QMediaPlayer::Error)));
 }
 
 MpvController::~MpvController()
@@ -33,28 +42,41 @@ bool MpvController::isConnected() const
 void MpvController::loadFile(const QString &url)
 {
     qDebug() << "MpvController::loadFile" << url;
+    m_shouldPlay = true;
     m_player->setMedia(QMediaContent(QUrl(url)));
     m_player->play();
+    startPlayRetries();
     m_state = "loading";
     emit stateChanged();
 }
 
 void MpvController::play()
 {
+    m_shouldPlay = true;
     m_player->play();
+    if (m_player->mediaStatus() != QMediaPlayer::NoMedia
+            && m_player->mediaStatus() != QMediaPlayer::InvalidMedia)
+        startPlayRetries();
 }
 
 void MpvController::doPause()
 {
+    m_shouldPlay = false;
+    stopPlayRetries();
     m_player->pause();
 }
 
 void MpvController::togglePause()
 {
-    if (m_player->state() == QMediaPlayer::PlayingState)
+    if (m_player->state() == QMediaPlayer::PlayingState) {
+        m_shouldPlay = false;
+        stopPlayRetries();
         m_player->pause();
-    else
+    } else {
+        m_shouldPlay = true;
         m_player->play();
+        startPlayRetries();
+    }
 }
 
 void MpvController::seek(double seconds)
@@ -64,6 +86,8 @@ void MpvController::seek(double seconds)
 
 void MpvController::doStop()
 {
+    m_shouldPlay = false;
+    stopPlayRetries();
     m_player->stop();
     m_position = 0;
     m_duration = 0;
@@ -82,10 +106,14 @@ void MpvController::setVolume(int vol)
 
 void MpvController::setPaused(bool p)
 {
-    if (p)
+    m_shouldPlay = !p;
+    if (p) {
+        stopPlayRetries();
         m_player->pause();
-    else
+    } else {
         m_player->play();
+        startPlayRetries();
+    }
 }
 
 void MpvController::connectToMpv(const QString &socketPath)
@@ -102,7 +130,15 @@ void MpvController::onMediaStatusChanged(QMediaPlayer::MediaStatus status)
 {
     qDebug() << "MediaStatus changed:" << status;
     if (status == QMediaPlayer::EndOfMedia) {
+        m_shouldPlay = false;
+        stopPlayRetries();
         emit endOfFile();
+    } else if (status == QMediaPlayer::InvalidMedia) {
+        m_shouldPlay = false;
+        stopPlayRetries();
+    } else if (m_shouldPlay && (status == QMediaPlayer::LoadedMedia
+                                || status == QMediaPlayer::BufferedMedia)) {
+        m_player->play();
     }
 }
 
@@ -131,6 +167,8 @@ void MpvController::onStateChanged(QMediaPlayer::State state)
 void MpvController::onPositionChanged(qint64 position)
 {
     m_position = position / 1000.0;
+    if (position > 0)
+        stopPlayRetries();
     emit positionChanged();
 }
 
@@ -140,8 +178,37 @@ void MpvController::onDurationChanged(qint64 duration)
     emit durationChanged();
 }
 
-void MpvController::onError(QMediaPlayer::Error error, const QString &errorString)
+void MpvController::onError(QMediaPlayer::Error error)
 {
+    m_shouldPlay = false;
+    stopPlayRetries();
+    const QString errorString = m_player->errorString();
     qWarning() << "MpvController error:" << error << errorString;
     emit mpvError(errorString);
+}
+
+void MpvController::retryPlay()
+{
+    if (!m_shouldPlay || m_playRetriesLeft <= 0 || m_player->position() > 0) {
+        stopPlayRetries();
+        return;
+    }
+    qDebug() << "MpvController::retryPlay" << m_playRetriesLeft
+             << "status" << m_player->mediaStatus()
+             << "state" << m_player->state();
+    m_player->play();
+    --m_playRetriesLeft;
+}
+
+void MpvController::startPlayRetries()
+{
+    m_playRetriesLeft = 20;
+    if (!m_playRetryTimer->isActive())
+        m_playRetryTimer->start();
+}
+
+void MpvController::stopPlayRetries()
+{
+    m_playRetryTimer->stop();
+    m_playRetriesLeft = 0;
 }

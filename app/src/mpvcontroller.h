@@ -5,6 +5,8 @@
 #include <QMediaPlayer>
 #include <QUrl>
 
+class QTimer;
+
 class MpvController : public QObject
 {
     Q_OBJECT
@@ -59,15 +61,22 @@ private slots:
     void onStateChanged(QMediaPlayer::State state);
     void onPositionChanged(qint64 position);
     void onDurationChanged(qint64 duration);
-    void onError(QMediaPlayer::Error error, const QString &errorString);
+    void onError(QMediaPlayer::Error error);
+    void retryPlay();
 
 private:
+    void startPlayRetries();
+    void stopPlayRetries();
+
     QMediaPlayer *m_player;
     double m_position;
     double m_duration;
     int m_volume;
     bool m_pause;
     QString m_state;
+    bool m_shouldPlay;
+    int m_playRetriesLeft;
+    QTimer *m_playRetryTimer;
 };
 
 #endif // MPVCONTROLLER_H

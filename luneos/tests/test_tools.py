@@ -125,7 +125,7 @@ class PackageTests(unittest.TestCase):
             with tarfile.open(fileobj=io.BytesIO(control_bytes), mode="r:gz") as control:
                 metadata = control.extractfile("./control").read().decode("utf-8")
                 self.assertIn("Package: org.musicfox.touch", metadata)
-                self.assertIn("Version: 0.5.0-3", metadata)
+                self.assertIn("Version: 0.5.0-4", metadata)
                 self.assertIn("Installed-Size:", metadata)
                 self.assertNotIn("\nDepends:", metadata)
                 self.assertIn("Requires system Qt6 >= 6.4", metadata)

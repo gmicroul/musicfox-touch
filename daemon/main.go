@@ -258,14 +258,20 @@ func handleSongURL(params json.RawMessage, id int64) {
 	// Fall back to the current weapi v1 endpoint, which still returns the
 	// same data[0] structure for free and preview songs.
 	if url, _ := jsonparser.GetString(body, "data", "[0]", "url"); url == "" {
-		v1 := sdk.SongUrlV1Service{
-			ID:         strconv.FormatInt(pp.ID, 10),
-			Level:      sdk.Exhigh,
-			EncodeType: "mp3",
-		}
-		if code, v1body, err := v1.SongUrl(); err == nil && code == 200 {
-			if v1url, _ := jsonparser.GetString(v1body, "data", "[0]", "url"); v1url != "" {
-				body = v1body
+		for _, level := range []sdk.SongQualityLevel{sdk.Exhigh, sdk.Higher, sdk.Standard} {
+			v1 := sdk.SongUrlV1Service{
+				ID:         strconv.FormatInt(pp.ID, 10),
+				Level:      level,
+				EncodeType: "mp3",
+			}
+			if code, v1body, err := v1.SongUrl(); err == nil && code == 200 {
+				if v1url, _ := jsonparser.GetString(v1body, "data", "[0]", "url"); v1url != "" {
+					body = v1body
+					break
+				}
+				if v1code, _ := jsonparser.GetInt(v1body, "data", "[0]", "code"); v1code != 200 {
+					break
+				}
 			}
 		}
 	}

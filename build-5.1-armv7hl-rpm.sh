@@ -19,7 +19,7 @@ DAEMON_SRC="$ROOT/daemon"
 BIN="harbour-musicfox"
 ARCH="armv7hl"
 VERSION="0.5.0"
-RELEASE="16"
+RELEASE="17"
 SFOS_RELEASE="5.1.0.11"  # Current Sailfish OS version
 
 echo "==> Building MusicFox for Sailfish OS $SFOS_RELEASE - $ARCH"

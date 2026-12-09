@@ -33,5 +33,5 @@ stage_directory="$source_directory/dist/root"
 mkdir -p "$stage_directory"
 DESTDIR="$stage_directory" cmake --install "$build_directory" --strip
 python3 "$source_directory/package.py" "$stage_directory" "$source_directory/dist"
-printf '\nBuild: %s\nPackage: %s/dist/musicfox-touch-luneos_0.5.0-3_%s.ipk\n' \
+printf '\nBuild: %s\nPackage: %s/dist/musicfox-touch-luneos_0.5.0-4_%s.ipk\n' \
     "$build_directory" "$source_directory" "$(uname -m)"

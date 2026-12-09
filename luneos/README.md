@@ -9,6 +9,7 @@
 - `src/`：标准 Qt6 程序入口与 QMediaPlayer/QAudioOutput 播放器。
 - `generate-sources.py`：从现有主界面生成 LuneOS 界面，移除 Silica 窗口、Sailfish Cover 和 Nemo MPRIS 集成。
   生成文件只写入构建目录，不改动 `app/`；保留搜索、排行榜、歌单、播放界面、歌词和六个视觉组件。
+  它也支持 `--platform ubuntu-touch`，供独立的 `ubuntu-touch/` Clickable 构建复用同一套界面源码。
 - API 协议、播放队列、歌词同步和封面缓存复用 `app/src/`；
   生成的 API 优先启动应用内的后端，封面请求改用 Qt6 的安全重定向策略。
 - 频谱逻辑从共享源码生成，仅把监视源选择适配到 LuneOS 的 `pcm_output.monitor`。
@@ -65,7 +66,7 @@ MUSICFOX_QT6_PREFIX=/path/to/qt6 ./luneos/build.sh
 构建同时生成 IPK：
 
 ```text
-luneos/dist/musicfox-touch-luneos_0.5.0-3_aarch64.ipk
+luneos/dist/musicfox-touch-luneos_0.5.0-4_aarch64.ipk
 luneos/dist/root/usr/palm/applications/org.musicfox.touch/
 ```
 
@@ -146,6 +147,15 @@ cat /tmp/musicfox-luneos.log
 - 正式安装版加载 65 个排行榜和诊断请求的 3 个热门歌单；分别打开首个歌单返回 100/96 首，
   按原 VIP 过滤逻辑实际进入 QML 列表 66/12 首，输出 `MUSICFOX_PLAYLISTS_OK`；歌曲搜索仍返回 3 首。
 - 新 IPK 已通过 AppInstallService 安装，设备后端校验值与构建产物一致，SAM 确认正常 Wayland 卡片与后端持续运行。
+
+2026-12-09 的 `0.5.0-4` 美术资源重建（仅本机构建与打包验证）：
+
+- 两仪图更新为 1024×1024，八卦底图清除旧两仪及外侧圆环；生成 QML 与二进制资源哈希一致。
+- `taiji-disc.png` 为 `d3847b7f15fc81f989c117fe49ccb57d72651b1cb3318198a61248ec78845629`，
+  `trigram-recolored2.png` 为 `296097a2a24950aa4bfbfa866a6d6a3eb5c68ec30b7b857755c92b0391a118bc`。
+- Go 歌单回归、15 项 Python 与 2 项 CTest 通过；产物为
+  `luneos/dist/musicfox-touch-luneos_0.5.0-4_aarch64.ipk`，control 字段校验通过。
+- 该版本尚未通过 AppInstallService 部署到目标机，因此没有新的真机截图或媒体路由结论。
 
 `PULSE_SINK` 默认是 LuneOS 的 `pmedia`，`MUSICFOX_PULSE_MONITOR` 默认是 `pcm_output.monitor`。
 其他设备或蓝牙路由不同的情况下，可在启动环境中覆盖这两个值；不改全局音频默认值。

@@ -18,10 +18,12 @@ def replace_section(source, beginning, ending, replacement=""):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Generate LuneOS sources without modifying Sailfish files")
+    parser = argparse.ArgumentParser(description="Generate QtQuick platform sources without modifying Sailfish files")
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--platform", choices=("luneos", "ubuntu-touch"), default="luneos")
     arguments = parser.parse_args()
+    platform = arguments.platform
     source_directory = arguments.source.resolve()
     output_directory = arguments.output.resolve()
     if output_directory == source_directory or source_directory in output_directory.parents:
@@ -36,7 +38,7 @@ def main():
     source = replace_once(source, "    property int mprisDbg: 1\n", "")
     source = replace_section(source, "    // Cover shown on the system desktop card", "    NeteaseApi { id: api }")
     source = replace_section(source, "    // MPRIS interface: lets the system", "    property var pageHistory: []")
-    source = source.replace("for Sailfish OS", "for LuneOS")
+    source = source.replace("for Sailfish OS", "for Ubuntu Touch" if platform == "ubuntu-touch" else "for LuneOS")
     for model in ["toplistModel", "topPlModel", "plDetailModel"]:
         plain = "ListModel { id: " + model + " }"
         named = 'ListModel { id: ' + model + '; objectName: "' + model + '" }'
@@ -51,11 +53,23 @@ def main():
     ]:
         shutil.copyfile(arguments.source / "qml" / name, qml_directory / name)
     pulse = (arguments.source / "src/pulselevels.cpp").read_text(encoding="utf-8")
-    pulse = replace_once(
-        pulse,
-        'if (!name.startsWith("sink.") || !name.endsWith(".monitor")) continue;',
-        'if (name != qEnvironmentVariable("MUSICFOX_PULSE_MONITOR", "pcm_output.monitor")) continue;',
-    )
+    if platform == "ubuntu-touch":
+        pulse = replace_once(
+            pulse,
+            'if (!name.startsWith("sink.") || !name.endsWith(".monitor")) continue;',
+            'const QString configuredMonitor = qEnvironmentVariable("MUSICFOX_PULSE_MONITOR");\n'
+            '        if (!configuredMonitor.isEmpty()) {\n'
+            '            if (name != configuredMonitor) continue;\n'
+            '        } else if (!name.endsWith(".monitor") || name == "sink.null.monitor") {\n'
+            '            continue;\n'
+            '        }',
+        )
+    else:
+        pulse = replace_once(
+            pulse,
+            'if (!name.startsWith("sink.") || !name.endsWith(".monitor")) continue;',
+            'if (name != qEnvironmentVariable("MUSICFOX_PULSE_MONITOR", "pcm_output.monitor")) continue;',
+        )
     (arguments.output / "pulselevels.cpp").write_text(pulse, encoding="utf-8")
     cover = (arguments.source / "src/covercache.cpp").read_text(encoding="utf-8")
     cover = replace_once(
@@ -78,6 +92,12 @@ def main():
         '    }\n',
         "",
     )
+    if platform == "ubuntu-touch":
+        api = replace_once(
+            api,
+            'daemonPath = QCoreApplication::applicationDirPath() + "/../libexec/musicfox-daemon";',
+            'daemonPath = QCoreApplication::applicationDirPath() + "/musicfox-daemon";',
+        )
     (arguments.output / "neteaseapi.cpp").write_text(api, encoding="utf-8")
 
 

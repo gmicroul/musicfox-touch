@@ -1,0 +1,8 @@
+clickable_minimum_required: 8.10.0
+builder: cmake
+framework: ubuntu-touch-26.04-1.x
+src_dir: ubuntu-touch
+build_dir: ${ROOT}/ubuntu-touch/build/${ARCH_TRIPLET}
+install_dir: ${BUILD_DIR}/install
+kill: musicfox-touch
+prebuild: bash ${ROOT}/ubuntu-touch/build-daemon.sh

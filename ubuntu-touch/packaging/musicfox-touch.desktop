@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=MusicFox
+Comment=Touch-friendly NetEase Cloud Music player
+Exec=musicfox-touch
+Icon=musicfox-touch.png
+Terminal=false
+Type=Application
+X-Lomiri-Touch=true
+X-Ubuntu-Touch=true
+X-Ubuntu-Supported-Orientations=portrait
+X-Ubuntu-Splash-Color=#0f0c29

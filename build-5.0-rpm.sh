@@ -22,7 +22,7 @@ APP_SRC="$ROOT/app"
 BIN="harbour-musicfox"
 ARCH="aarch64"
 VERSION="0.5.0"
-RELEASE="16"
+RELEASE="17"
 
 WORK=$(mktemp -d /tmp/hmpkg.XXXXXX)
 trap 'rm -rf "$WORK"' EXIT

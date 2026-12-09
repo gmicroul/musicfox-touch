@@ -17,6 +17,11 @@ app/harbour-musicfox
 # Compiled binaries
 daemon/musicfox-daemon
 
+# Ubuntu Touch build output
+ubuntu-touch/build/
+ubuntu-touch/.cache/
+ubuntu-touch/*.click
+
 # Python cache
 __pycache__/
 *.pyc

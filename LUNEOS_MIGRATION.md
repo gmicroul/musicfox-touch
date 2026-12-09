@@ -21,6 +21,13 @@
   按现有 VIP 过滤逻辑实际显示 66/12 首；歌曲搜索仍返回 3 首，正常桌面模式下 GUI 和新后端持续运行。
 - Go 歌单回归、本机 15 项 Python 与 2 项 CTest、真机 6 项 C++ 测试通过。
 
+## 美术重建（2026-12-09）
+
+- `0.5.0-4` 更新两仪图与八卦底图；新资源已编入 LuneOS IPK 和 Sailfish RPM。
+- 本机 Go 歌单回归、15 项 Python 与 2 项 CTest 通过，生成资源哈希与源文件一致。
+- 新包 `luneos/dist/musicfox-touch-luneos_0.5.0-4_aarch64.ipk` 已生成并通过 control 字段检查；
+  尚未部署到目标机，因此历史 `0.5.0-3` 真机结论仍然适用，不能视为 `0.5.0-4` 的真机验证。
+
 ## 已完成版本（2026-11-15）
 
 - 新入口与 Qt6 播放器位于 `luneos/src/`，使用 C++17、QMediaPlayer 与 QAudioOutput。

@@ -1,7 +1,7 @@
 Name:       harbour-musicfox
 Summary:    Music player with NetEase Cloud Music
 Version:    0.5.0
-Release:    16
+Release:    17
 License:    GPLv3
 URL:        https://github.com/user/musicfox-touch
 Source0:    %{name}-%{version}.tar.bz2
